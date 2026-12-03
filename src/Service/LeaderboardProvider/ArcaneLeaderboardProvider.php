@@ -41,7 +41,7 @@ final class ArcaneLeaderboardProvider implements LeaderboardProvider
         return $externalPlayers;
     }
 
-    protected static function calculateTotalXp(int $level, int $xp): int
+    private static function calculateTotalXp(int $level, int $xp): int
     {
         for ($i = 0; $i < $level; ++$i) {
             $xp += 75 + $i * 100;
