@@ -1,5 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>ame180/renovate-config:tier-b"],
-  "baseBranchPatterns": ["dev"]
+  "extends": ["local>ame180/renovate-config:tier-b"]
 }

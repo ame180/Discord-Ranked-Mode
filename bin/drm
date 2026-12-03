@@ -1,25 +1,17 @@
 #!/usr/bin/env php
 <?php
 
-require_once __DIR__ . '/../bootstrap.php';
+use HaydenPierce\ClassFinder\ClassFinder;
+use Symfony\Component\Console\Application;
 
-const AVAILABLE_COMMANDS = [
-	'get_player_ranks',
-	'update_players',
-    'create_backup',
-];
 
-if (count($argv) < 2 || !in_array($argv[1], AVAILABLE_COMMANDS)) {
-    echo 'Usage: ' . $argv[0] . ' <command>' . PHP_EOL;
-    echo 'Available commands:' . PHP_EOL;
-    foreach (AVAILABLE_COMMANDS as $command) {
-        echo ' > ' . $command . PHP_EOL;
-    }
+$container = require_once __DIR__ . '/../config/bootstrap.php';
 
-    exit(1);
+$application = new Application('Discord Ranked Mode');
+
+$commands = ClassFinder::getClassesInNamespace('App\Command');
+foreach ($commands as $command) {
+    $application->add($container->get($command));
 }
 
-$command = $argv[1];
-$commandFile = __ROOT__ . '/cli/' . $command . '.php';
-
-require_once $commandFile;
+$application->run();

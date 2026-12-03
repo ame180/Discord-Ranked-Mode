@@ -2,24 +2,24 @@
 
 namespace App\Entity;
 
+use App\Helper\DiscordAvatarHelper;
 use App\Repository\PlayerRepository;
-use App\Service\DiscordAvatarUrlResolver;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use JsonSerializable;
 
 #[ORM\Entity(repositoryClass: PlayerRepository::class)]
 #[ORM\Table(name: 'players')]
-#[ORM\Index(fields: ['externalId'], name: 'external_id_idx')]
-class Player implements JsonSerializable
+#[ORM\UniqueConstraint(name: 'external_id_uniq', fields: ['externalId'])]
+#[ORM\UniqueConstraint(name: 'username_uniq', fields: ['username'])]
+class Player implements \JsonSerializable
 {
     #[ORM\Id]
     #[ORM\Column(name: 'id', type: 'integer')]
     #[ORM\GeneratedValue]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'username', type: 'string')]
+    #[ORM\Column(name: 'username', type: 'string', unique: true)]
     private string $username;
 
     #[ORM\Column(name: 'external_id', type: 'string', unique: true)]
@@ -27,7 +27,7 @@ class Player implements JsonSerializable
 
     #[ORM\OneToMany(mappedBy: 'player', targetEntity: PlayerSnapshot::class, cascade: ['all'], orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => 'ASC'])]
-    /** @var Collection<int, PlayerSnapshot> $snapshots */
+    /** @var Collection<int, PlayerSnapshot> */
     private Collection $snapshots;
 
     #[ORM\Column(name: 'avatar', type: 'string', nullable: true)]
@@ -70,9 +70,15 @@ class Player implements JsonSerializable
     /**
      * @return Collection<int, PlayerSnapshot>
      */
-    public function getSnapshots(): Collection
+    public function getSnapshots(?Guild $guild = null): Collection
     {
-        return $this->snapshots;
+        if (!$guild) {
+            return $this->snapshots;
+        }
+
+        return $this->snapshots->filter(
+            fn (PlayerSnapshot $snapshot) => $snapshot->getGuild() === $guild
+        );
     }
 
     public function addSnapshot(PlayerSnapshot $snapshot): self
@@ -82,11 +88,6 @@ class Player implements JsonSerializable
         return $this;
     }
 
-    public function getAvatar(): ?string
-    {
-        return $this->avatar;
-    }
-
     public function setAvatar(?string $avatar): self
     {
         $this->avatar = $avatar;
@@ -94,14 +95,18 @@ class Player implements JsonSerializable
         return $this;
     }
 
-    public function getAvatarUrl(): string
+    public function getAvatar(): string
     {
-        return DiscordAvatarUrlResolver::resolveAvatarUrl($this->externalId, $this->avatar);
+        if (filter_var($this->avatar, FILTER_VALIDATE_URL)) {
+            return $this->avatar;
+        }
+
+        return DiscordAvatarHelper::resolveAvatarUrl($this->externalId, $this->avatar);
     }
 
     public function getXp(): int
     {
-        return $this->snapshots->last()->getXp();
+        return $this->snapshots->last() ? $this->snapshots->last()->getXp() : 0;
     }
 
     public function jsonSerialize(): array
