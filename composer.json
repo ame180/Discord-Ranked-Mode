@@ -24,7 +24,7 @@
         "doctrine/dbal": "^3.2",
         "doctrine/collections": "^2.1",
         "guzzlehttp/guzzle": "^7.5",
-        "nesbot/carbon": "^2.62",
+        "nesbot/carbon": "^3.15",
         "doctrine/annotations": "^1.13",
         "vlucas/phpdotenv": "^5.5",
         "aws/aws-sdk-php": "^3.257",
